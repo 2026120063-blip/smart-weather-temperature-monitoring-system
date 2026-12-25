@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Weather Monitoring System</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #fff0f6;
+      /* Lapisan corak ceria: polka dots + diagonal pastel stripes + soft gradient */
+      background-image:
+        radial-gradient(rgba(236, 72, 153, 0.22) 2px, transparent 2px),
+        radial-gradient(rgba(244, 114, 182, 0.18) 2px, transparent 2px),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(255, 255, 255, 0.45),
+          rgba(255, 255, 255, 0.45) 18px,
+          rgba(252, 231, 243, 0.45) 18px,
+          rgba(252, 231, 243, 0.45) 36px
+        ),
+        linear-gradient(135deg, #fff0f6 0%, #fce7f3 48%, #fbcfe8 100%);
+      background-size: 36px 36px, 36px 36px, 100% 100%, 100% 100%;
+      background-position: 0 0, 18px 18px, 0 0, 0 0;
+      color: #4a044e;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 15px 45px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Decorative floating background circles */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      z-index: -1;
+      filter: blur(2px);
+      opacity: 0.45;
+    }
+
+    body::before {
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, #f9a8d4, #fbcfe8);
+      top: -60px;
+      left: -60px;
+    }
+
+    body::after {
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, #f472b6, #fce7f3);
+      bottom: -80px;
+      right: -80px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(6px);
+      padding: 16px 28px;
+      border-radius: 22px;
+      border: 2px dashed #f472b6;
+      box-shadow: 0 8px 20px rgba(219, 39, 119, 0.12);
+    }
+
+    header h1 {
+      font-size: 1.95rem;
+      color: #be185d;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    /* Real-time Date, Day & Clock Bar */
+    #liveDateTime {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #9d174d;
+      margin-bottom: 10px;
+      background: #fdf2f8;
+      border: 1px solid #f9a8d4;
+      padding: 6px 16px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    #status {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #fde68a;
+      color: #92400e;
+      box-shadow: 0 2px 8px rgba(190, 24, 93, 0.12);
+      margin-left: 6px;
+    }
+
+    #status.connected {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    #status.error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    /* Heat Warning Banner (Temp > 32°C) */
+    #heatWarning {
+      display: none;
+      width: 100%;
+      max-width: 920px;
+      background: linear-gradient(135deg, #ffedd5 0%, #fee2e2 100%);
+      border: 2px solid #ef4444;
+      color: #b91c1c;
+      padding: 14px 20px;
+      border-radius: 16px;
+      margin-bottom: 18px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.98rem;
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.25);
+      animation: pulseWarning 1.4s infinite;
+    }
+
+    @keyframes pulseWarning {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+
+    /* Cheerful House & Weather Scene Card */
+    .scene-card {
+      width: 100%;
+      max-width: 920px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      border: 2px solid #f9a8d4;
+      border-radius: 24px;
+      padding: 20px 26px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: 0 10px 24px rgba(219, 39, 119, 0.14);
+    }
+
+    .scene-text {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .scene-text h2 {
+      font-size: 1.38rem;
+      color: #be185d;
+      margin-bottom: 6px;
+    }
+
+    .scene-text p {
+      font-size: 0.96rem;
+      color: #9d174d;
+      line-height: 1.5;
+    }
+
+    .scene-illustration {
+      width: 225px;
+      height: 132px;
+      flex-shrink: 0;
+      margin: 0 auto;
+    }
+
+    .sun-spin {
+      transform-origin: 175px 36px;
+      animation: spinSlow 12s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Dashboard Grid */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 18px;
+      width: 100%;
+      max-width: 920px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.92);
+      background-image: radial-gradient(rgba(244, 114, 182, 0.12) 1.5px, transparent 1.5px);
+      background-size: 16px 16px;
+      border: 2px solid #f9a8d4;
+      border-radius: 20px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(219, 39, 119, 0.13);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+    }
+
+    .card.card-hot {
+      border-color: #ef4444;
+      background-color: #fff1f2;
+    }
+
+    .card-icon {
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+
+    .card h2 {
+      font-size: 0.88rem;
+      color: #9d174d;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+    }
+
+    .value {
+      font-size: 2.05rem;
+      font-weight: 800;
+      color: #831843;
+    }
+
+    .sub {
+      margin-top: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #be185d;
+    }
+
+    .danger { color: #dc2626; }
+    .warm { color: #d97706; }
+    .cool { color: #db2777; }
+    .pump-on { color: #16a34a; }
+    .pump-off { color: #e11d48; }
+
+    /* Control Panel */
+    .control-panel {
+      margin-top: 24px;
+      width: 100%;
+      max-width: 920px;
+      background: rgba(255, 255, 255, 0.94);
+      background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(253, 242, 248, 0.95));
+      border: 2px dashed #f472b6;
+      border-radius: 22px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(219, 39, 119, 0.14);
+    }
+
+    .control-panel h2 {
+      font-size: 1.18rem;
+      color: #be185d;
+      margin-bottom: 6px;
+    }
+
+    .control-panel p {
+      font-size: 0.92rem;
+      color: #9d174d;
+      margin-bottom: 18px;
+    }
+
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    button {
+      border: none;
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(190, 24, 93, 0.2);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-on {
+      background: linear-gradient(135deg, #ec4899, #db2777);
+      color: white;
+    }
+
+    .btn-on:hover {
+      background: linear-gradient(135deg, #db2777, #be185d);
+    }
+
+    .btn-off {
+      background: #fce7f3;
+      color: #be185d;
+      border: 2px solid #f472b6;
+    }
+
+    .btn-off:hover {
+      background: #fbcfe8;
+    }
+
+    .btn-auto {
+      background: #fdf2f8;
+      color: #831843;
+      border: 2px solid #e879f9;
+    }
+
+    .btn-auto:hover {
+      background: #fae8ff;
+    }
+
+    #controlStatus {
+      margin-top: 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #831843;
+    }
+
+    footer {
+      margin-top: 24px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #9d174d;
+      background: rgba(255, 255, 255, 0.65);
+      padding: 6px 16px;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🌸 Smart Weather Monitoring System</h1>
+    <div>
+      <span id="liveDateTime">📅 Loading date & time...</span>
+      <span id="status">Connecting to Firebase...</span>
+    </div>
+  </header>
+
+  <!-- Heat Warning Banner (Shows automatically when temp > 32°C) -->
+  <div id="heatWarning">
+    ⚠️ HEAT WARNING! Temperature has exceeded 32°C! Please ensure the water pump is turned ON to cool down the area.
+  </div>
+
+  <!-- House & Weather Illustration -->
+  <div class="scene-card">
+    <div class="scene-text">
+      <h2 id="weatherHeadline">🏡 Live Home Weather</h2>
+      <p id="weatherDesc">Waiting for live weather data from the DHT11 and rain sensors...</p>
+    </div>
+
+    <div class="scene-illustration">
+      <svg viewBox="0 0 220 130" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <!-- Sky Background -->
+        <rect id="skyBg" x="0" y="0" width="220" height="130" rx="18" fill="#fdf2f8" />
+
+        <!-- Sun -->
+        <g id="sunGroup" class="sun-spin">
+          <circle cx="175" cy="36" r="16" fill="#fbbf24" />
+          <line x1="175" y1="12" x2="175" y2="18" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <line x1="175" y1="54" x2="175" y2="60" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <line x1="151" y1="36" x2="157" y2="36" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <line x1="193" y1="36" x2="199" y2="36" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <line x1="158" y1="19" x2="162" y2="23" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <line x1="188" y1="49" x2="192" y2="53" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <line x1="158" y1="53" x2="162" y2="49" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <line x1="188" y1="23" x2="192" y2="19" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <!-- Fluffy Cloud -->
+        <g id="cloudGroup" opacity="0.95">
+          <circle cx="48" cy="36" r="12" fill="#f9a8d4" />
+          <circle cx="62" cy="30" r="15" fill="#fbcfe8" />
+          <circle cx="77" cy="37" r="11" fill="#f9a8d4" />
+          <rect x="46" y="36" width="32" height="12" rx="6" fill="#fbcfe8" />
+        </g>
+
+        <!-- Rain Drops -->
+        <g id="rainDrops" opacity="0">
+          <line x1="50" y1="52" x2="46" y2="62" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="63" y1="54" x2="59" y2="64" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="76" y1="52" x2="72" y2="62" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- Grass Hill -->
+        <ellipse cx="110" cy="126" rx="115" ry="22" fill="#86efac" />
+
+        <!-- Cute Pink House -->
+        <rect x="70" y="68" width="80" height="48" rx="6" fill="#ffffff" stroke="#f472b6" stroke-width="2.5" />
+        <!-- Roof -->
+        <polygon points="60,72 110,36 160,72" fill="#ec4899" stroke="#be185d" stroke-width="2" stroke-linejoin="round" />
+        <!-- Chimney -->
+        <rect x="132" y="42" width="10" height="18" rx="2" fill="#be185d" />
+        <!-- Door -->
+        <rect x="100" y="88" width="20" height="28" rx="4" fill="#f472b6" />
+        <circle cx="115" cy="103" r="2" fill="#fff0f6" />
+        <!-- Windows -->
+        <rect x="78" y="80" width="15" height="15" rx="3" fill="#bae6fd" stroke="#ec4899" stroke-width="1.5" />
+        <rect x="127" y="80" width="15" height="15" rx="3" fill="#bae6fd" stroke="#ec4899" stroke-width="1.5" />
+        <!-- Little Flower -->
+        <circle cx="48" cy="108" r="5" fill="#fb7185" />
+        <circle cx="48" cy="108" r="2" fill="#fef08a" />
+        <line x1="48" y1="113" x2="48" y2="120" stroke="#16a34a" stroke-width="2" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- Sensor Cards -->
+  <div class="dashboard">
+    <div class="card" id="tempCard">
+      <div class="card-icon">🌡️</div>
+      <h2>Temperature</h2>
+      <div class="value" id="temperature">-- °C</div>
+      <div class="sub" id="tempLevel">--</div>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">💧</div>
+      <h2>Humidity</h2>
+      <div class="value" id="humidity">-- %</div>
+      <div class="sub">Relative Humidity</div>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">🌧️</div>
+      <h2>Rain Level</h2>
+      <div class="value" id="rainLevel">-- %</div>
+      <div class="sub" id="rainCategory">--</div>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">🚿</div>
+      <h2>Water Pump</h2>
+      <div class="value" id="pumpStatus">--</div>
+      <div class="sub">Current Pump Status</div>
+    </div>
+  </div>
+
+  <!-- Pump Control Panel -->
+  <div class="control-panel">
+    <h2>💧 Water Pump Control</h2>
+    <p>Press the buttons below to turn the water pump ON, OFF, or switch to AUTO mode via Firebase.</p>
+    <div class="btn-group">
+      <button class="btn-on" onclick="setPump('ON')">ON Water Pump</button>
+      <button class="btn-off" onclick="setPump('OFF')">OFF Water Pump</button>
+      <button class="btn-auto" onclick="setPump('AUTO')">AUTO Mode</button>
+    </div>
+    <div id="controlStatus">Command Mode: Waiting...</div>
+  </div>
+
+  <footer id="lastUpdated">Waiting for data...</footer>
+
+  <script>
+    const baseUrl = "https://weather-76db0-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const sensorUrl = `${baseUrl}/sensor.json`;
+    const controlUrl = `${baseUrl}/control/pump.json`;
+
+    // Real-time Date, Day & Time Clock
+    function updateClock() {
+      const now = new Date();
+      const options = {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      };
+      document.getElementById("liveDateTime").textContent =
+        "📅 " + now.toLocaleString("en-GB", options);
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    async function fetchSensorData() {
+      const statusEl = document.getElementById("status");
+
+      try {
+        const response = await fetch(sensorUrl);
+        if (!response.ok) throw new Error("HTTP error " + response.status);
+
+        const rawData = await response.json();
+        if (!rawData) {
+          statusEl.textContent = "No data in Firebase";
+          statusEl.className = "error";
+          return;
+        }
+
+        // Supports both POST (multiple records) and PUT (single object)
+        let data = rawData;
+        if (rawData.temperature === undefined) {
+          const keys = Object.keys(rawData);
+          data = rawData[keys[keys.length - 1]];
+        }
+
+        const temp = parseFloat(data.temperature);
+        const rainCat = data.rainCategory ?? "--";
+
+        document.getElementById("temperature").textContent = (data.temperature ?? "--") + " °C";
+        document.getElementById("humidity").textContent = (data.humidity ?? "--") + " %";
+        document.getElementById("rainLevel").textContent = (data.rainLevel ?? "--") + " %";
+        document.getElementById("rainCategory").textContent = rainCat;
+
+        const tempLevelEl = document.getElementById("tempLevel");
+        const tempLevel = data.tempLevel ?? "--";
+        tempLevelEl.textContent = tempLevel;
+        tempLevelEl.className = "sub";
+        if (tempLevel.includes("Hot")) tempLevelEl.classList.add("danger");
+        else if (tempLevel.includes("Warm")) tempLevelEl.classList.add("warm");
+        else tempLevelEl.classList.add("cool");
+
+        const pumpEl = document.getElementById("pumpStatus");
+        const pumpStatus = data.pumpStatus ?? "--";
+        pumpEl.textContent = pumpStatus;
+        pumpEl.className = "value";
+        if (pumpStatus === "ON") pumpEl.classList.add("pump-on");
+        else if (pumpStatus === "OFF") pumpEl.classList.add("pump-off");
+
+        // === HEAT WARNING LOGIC (> 32°C) & HOUSE ILLUSTRATION ===
+        const warningEl = document.getElementById("heatWarning");
+        const tempCard = document.getElementById("tempCard");
+        const headlineEl = document.getElementById("weatherHeadline");
+        const descEl = document.getElementById("weatherDesc");
+        const skyBg = document.getElementById("skyBg");
+        const rainDrops = document.getElementById("rainDrops");
+
+        const isRaining = rainCat.toLowerCase().includes("rain") && !rainCat.toLowerCase().includes("no rain");
+
+        if (!isNaN(temp) && temp > 32) {
+          warningEl.style.display = "block";
+          tempCard.classList.add("card-hot");
+          skyBg.setAttribute("fill", "#ffedd5");
+          headlineEl.textContent = "☀️ Hot Weather Alert!";
+          descEl.textContent = `Current temperature is ${temp}°C (above 32°C). It is hot around the house — please monitor the water pump status.`;
+        } else {
+          warningEl.style.display = "none";
+          tempCard.classList.remove("card-hot");
+          if (isRaining) {
+            skyBg.setAttribute("fill", "#e0f2fe");
+            headlineEl.textContent = "🌧️ Rainy Weather";
+            descEl.textContent = `Current condition: ${rainCat}. Temperature is around ${isNaN(temp) ? '--' : temp + '°C'}.`;
+          } else {
+            skyBg.setAttribute("fill", "#fdf2f8");
+            headlineEl.textContent = "🏡 Sunny & Comfortable";
+            descEl.textContent = `The house is in a normal temperature range (${isNaN(temp) ? '--' : temp + '°C'}).`;
+          }
+        }
+
+        rainDrops.setAttribute("opacity", isRaining ? "1" : "0");
+
+        statusEl.textContent = "Connected to Firebase";
+        statusEl.className = "connected";
+        document.getElementById("lastUpdated").textContent =
+          "Last updated: " + new Date().toLocaleTimeString();
+
+      } catch (error) {
+        console.error("Error fetching sensor data:", error);
+        statusEl.textContent = "Connection Error (Check Firebase Rules)";
+        statusEl.className = "error";
+      }
+    }
+
+    async function fetchControlStatus() {
+      try {
+        const res = await fetch(controlUrl);
+        if (!res.ok) return;
+        const mode = await res.json();
+        document.getElementById("controlStatus").textContent =
+          "Command Mode: " + (mode ?? "AUTO");
+      } catch (e) {
+        console.error("Error fetching control status:", e);
+      }
+    }
+
+    async function setPump(state) {
+      const controlEl = document.getElementById("controlStatus");
+      try {
+        controlEl.textContent = "Sending command: " + state + "...";
+        const res = await fetch(controlUrl, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error("Failed to update Firebase");
+        controlEl.textContent = "Command Mode: " + state + " (Saved to Firebase)";
+      } catch (error) {
+        console.error("Error setting pump:", error);
+        controlEl.textContent = "Failed to send command!";
+      }
+    }
+
+    fetchSensorData();
+    fetchControlStatus();
+    setInterval(() => {
+      fetchSensorData();
+      fetchControlStatus();
+    }, 2000);
+  </script>
+
+</body>
+</html>
